@@ -1,0 +1,19 @@
+services:
+  frontend-pago:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_STRIPE_PUBLISHABLE_KEY: ${VITE_STRIPE_PUBLISHABLE_KEY:?Define VITE_STRIPE_PUBLISHABLE_KEY}
+    image: frontend-pago:local
+    restart: unless-stopped    
+    environment:
+      API_KEY: ${API_KEY:?Define API_KEY}
+    ports:
+      - "8080:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

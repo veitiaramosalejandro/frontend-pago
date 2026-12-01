@@ -39,3 +39,19 @@ uses `VITE_API_KEY`: cualquier variable `VITE_*` termina expuesta al navegador.
 `npm run build` compila TypeScript y genera `dist/`. La prueba real del wallet
 requiere una clave `pk_test_...`, el backend levantado, HTTPS y un dispositivo o
 navegador con Apple Pay/Google Pay configurado.
+
+## Despliegue con Docker Compose
+
+El compose levanta `api-pago` y `frontend-pago`. Nginx sirve el frontend y
+reenvía `/api` a la API; `API_KEY` solo existe en el contenedor y no se incluye
+en el JavaScript del navegador.
+
+```powershell
+Copy-Item .env.example .env
+# Edita .env con las claves y URLs reales
+docker compose up -d --build
+```
+
+El frontend queda disponible en `http://localhost:8080` y la API en
+`http://localhost:3030`. En producción publica el frontend detrás de HTTPS y
+configura `PAYMENT_FRONTEND_URL` con su URL pública exacta.
