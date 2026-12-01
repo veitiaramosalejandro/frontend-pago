@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { CardElement, useElements, useStripe } from '@stripe/react-stripe-js';
-import { loadCheckout } from './api';
+import { loadCheckout, reloadCheckout } from './api';
 
 type Checkout = Awaited<ReturnType<typeof loadCheckout>>;
 
@@ -30,7 +30,12 @@ export default function App() {
     setStatus('processing'); setMessage('Procesando el pago…');
     const result = await stripe.confirmCardPayment(checkout.clientSecret, { payment_method: { card } });
     if (result.error) { setStatus('error'); setMessage(result.error.message || 'La tarjeta fue rechazada.'); return; }
-    if (result.paymentIntent?.status === 'succeeded') { setStatus('success'); setMessage('Pago realizado correctamente.'); }
+    if (result.paymentIntent?.status === 'succeeded') {
+      const verified = await reloadCheckout(token!);
+      if (verified.status !== 'succeeded') { setStatus('error'); setMessage('El pago todavía está siendo confirmado.'); return; }
+      setStatus('success'); setMessage('Pago realizado correctamente.');
+      if (verified.successUrl) window.location.assign(verified.successUrl);
+    }
     else { setStatus('error'); setMessage(`El pago no se completó (${result.paymentIntent?.status || 'estado desconocido'}).`); }
   }
 
