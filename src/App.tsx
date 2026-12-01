@@ -40,11 +40,21 @@ export default function App() {
   }
 
   return <main className="page-shell"><section className="checkout-card" aria-label="Pago con tarjeta">
-    <div className="brand-mark" aria-hidden="true">✦</div><p className="eyebrow">PAGO SEGURO</p><h1>Completa tu pago.</h1>
-    <p className="intro">Tus datos de tarjeta se envían directamente a Stripe y no se almacenan en nuestra API.</p>
+    <div className="brand-mark" aria-hidden="true">✦</div>
+    <p className="eyebrow">PAGO SEGURO</p><h1>Completa tu pago.</h1>
+    {/*p className="intro">Tus datos de tarjeta se envían directamente a Stripe y no se almacenan en nuestra API.</p>*/}
     {checkout && <div className="product-row"><span>Total</span><strong>{formattedAmount}</strong></div>}
-    <form className="card-form" onSubmit={submit}><label htmlFor="card-element">Tarjeta</label><div className="card-field"><CardElement id="card-element" options={{ hidePostalCode: false }} /></div>
+    <form className="card-form" onSubmit={submit}>
+      <label htmlFor="card-element">Tarjeta</label>
+      <div className="card-field">
+        <CardElement id="card-element" options={{ hidePostalCode: false }} />
+      </div>
       <button type="submit" disabled={status === 'loading' || status === 'processing' || status === 'success' || !stripe || !checkout?.clientSecret}>{status === 'processing' ? 'Procesando…' : status === 'success' ? 'Pago completado' : 'Pagar ahora'}</button>
-    </form><div className={`feedback ${status}`} role="status">{message}</div><footer><span>🔒 Pago seguro</span><span>Solo tarjeta</span><span>Stripe</span></footer>
+    </form>
+    <div className={`feedback ${status}`} role="status">{message}</div>
+    <footer>
+      <span>🔒 Pago seguro</span>
+      <span>Solo tarjeta</span>
+    </footer>
   </section></main>;
 }
