@@ -1,6 +1,6 @@
 server {
     listen 80;
-    server_name _;
+    server_name pagos.veitiaramos.com;
 
     root /usr/share/nginx/html;
     index index.html;
@@ -8,7 +8,9 @@ server {
     location /api/ {
         proxy_pass https://apipago.veitiaramos.com/;
         proxy_http_version 1.1;
-        proxy_set_header Host api-pago;
+        proxy_ssl_server_name on;
+        proxy_ssl_name apipago.veitiaramos.com;
+        proxy_set_header Host apipago.veitiaramos.com;
         proxy_set_header X-Forwarded-Proto http;
         proxy_set_header x-api-key "${API_KEY}";
     }
