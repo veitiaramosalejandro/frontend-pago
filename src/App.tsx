@@ -1,109 +1,45 @@
-import { useEffect, useMemo, useState } from 'react';
-import { PaymentRequestButtonElement, useStripe } from '@stripe/react-stripe-js';
-import type { PaymentRequest } from '@stripe/stripe-js';
-import { createPaymentIntent } from './api';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { CardElement, useElements, useStripe } from '@stripe/react-stripe-js';
+import { loadCheckout } from './api';
 
-const amount = 2490;
-const currency = 'eur';
+type Checkout = Awaited<ReturnType<typeof loadCheckout>>;
 
 export default function App() {
   const stripe = useStripe();
-  const [paymentRequest, setPaymentRequest] = useState<PaymentRequest | null>(null);
-  const [available, setAvailable] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'processing' | 'success' | 'error'>('idle');
-  const [message, setMessage] = useState('');
-
-  const formattedAmount = useMemo(
-    () => new Intl.NumberFormat('es-ES', { style: 'currency', currency: currency.toUpperCase() }).format(amount / 100),
-    [],
-  );
+  const elements = useElements();
+  const [checkout, setCheckout] = useState<Checkout | null>(null);
+  const [status, setStatus] = useState<'loading' | 'idle' | 'processing' | 'success' | 'error'>('loading');
+  const [message, setMessage] = useState('Cargando el pago…');
+  const token = useMemo(() => new URLSearchParams(window.location.search).get('token'), []);
+  const formattedAmount = checkout ? new Intl.NumberFormat('es-ES', { style: 'currency', currency: checkout.currency.toUpperCase() }).format(checkout.amount / 100) : '';
 
   useEffect(() => {
-    if (!stripe) return;
-    const request = stripe.paymentRequest({
-      country: 'PT',
-      currency,
-      total: { label: 'Suscripción Pro', amount },
-      requestPayerName: true,
-      requestPayerEmail: true,
-    });
+    if (!token) { setStatus('error'); setMessage('El enlace de pago no es válido.'); return; }
+    loadCheckout(token).then((data) => {
+      setCheckout(data);
+      setStatus(data.status === 'succeeded' ? 'success' : 'idle');
+      setMessage(data.status === 'succeeded' ? 'Este pago ya fue completado.' : 'Introduce los datos de tu tarjeta.');
+    }).catch((error) => { setStatus('error'); setMessage(error instanceof Error ? error.message : 'No se pudo cargar el pago.'); });
+  }, [token]);
 
-    request.canMakePayment().then((result) => {
-      setAvailable(Boolean(result));
-      if (result) setPaymentRequest(request);
-    });
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!stripe || !elements || !checkout?.clientSecret || status === 'success') return;
+    const card = elements.getElement(CardElement);
+    if (!card) return;
+    setStatus('processing'); setMessage('Procesando el pago…');
+    const result = await stripe.confirmCardPayment(checkout.clientSecret, { payment_method: { card } });
+    if (result.error) { setStatus('error'); setMessage(result.error.message || 'La tarjeta fue rechazada.'); return; }
+    if (result.paymentIntent?.status === 'succeeded') { setStatus('success'); setMessage('Pago realizado correctamente.'); }
+    else { setStatus('error'); setMessage(`El pago no se completó (${result.paymentIntent?.status || 'estado desconocido'}).`); }
+  }
 
-    request.on('paymentmethod', async (event) => {
-      setStatus('processing');
-      setMessage('Confirmando el pago…');
-      try {
-        const intent = await createPaymentIntent(amount, currency);
-        if (!intent.clientSecret) throw new Error('Stripe no devolvió un client secret.');
-
-        let confirmation = await stripe.confirmCardPayment(
-          intent.clientSecret,
-          { payment_method: event.paymentMethod.id },
-          { handleActions: false },
-        );
-        if (confirmation.error) throw new Error(confirmation.error.message || 'El pago fue rechazado.');
-
-        if (confirmation.paymentIntent?.status === 'requires_action') {
-          confirmation = await stripe.confirmCardPayment(intent.clientSecret);
-          if (confirmation.error) throw new Error(confirmation.error.message || 'La autenticación no se completó.');
-        }
-
-        event.complete('success');
-        setStatus('success');
-        setMessage('Pago realizado correctamente.');
-      } catch (error) {
-        event.complete('fail');
-        setStatus('error');
-        setMessage(error instanceof Error ? error.message : 'No se pudo completar el pago.');
-      }
-    });
-
-    return () => {
-      request.off('paymentmethod');
-    };
-  }, [stripe]);
-
-  return (
-    <main className="page-shell">
-      <section className="checkout-card" aria-label="Pago seguro">
-        <div className="brand-mark" aria-hidden="true">✦</div>
-        <p className="eyebrow">CHECKOUT SEGURO</p>
-        <h1>Tu acceso empieza aquí.</h1>
-        <p className="intro">Activa el plan Pro y disfruta de todas las herramientas sin límites.</p>
-
-        <div className="product-row">
-          <div>
-            <strong>Plan Pro</strong>
-            <span>Acceso completo · Renovación mensual</span>
-          </div>
-          <strong>{formattedAmount}</strong>
-        </div>
-
-        <div className="pay-area">
-          {available && paymentRequest ? (
-            <>
-              <p className="pay-label">Paga con tu wallet</p>
-              <PaymentRequestButtonElement
-                options={{
-                  paymentRequest,
-                  style: { paymentRequestButton: { type: 'buy', theme: 'dark', height: '48px' } },
-                }}
-              />
-              <div className="divider"><span>o</span></div>
-            </>
-          ) : (
-            <div className="wallet-unavailable">Apple Pay o Google Pay no están disponibles en este navegador.</div>
-          )}
-          <button className="fallback-button" type="button" onClick={() => setMessage('Añade un formulario Payment Element para ofrecer otros métodos de pago.')}>Continuar con otros métodos</button>
-        </div>
-
-        <div className={`feedback ${status}`} role="status">{message || 'Tus datos de pago se procesan de forma segura mediante Stripe.'}</div>
-        <footer><span>🔒 Pago seguro</span><span>Stripe</span><span>Cancelación sencilla</span></footer>
-      </section>
-    </main>
-  );
+  return <main className="page-shell"><section className="checkout-card" aria-label="Pago con tarjeta">
+    <div className="brand-mark" aria-hidden="true">✦</div><p className="eyebrow">PAGO SEGURO</p><h1>Completa tu pago.</h1>
+    <p className="intro">Tus datos de tarjeta se envían directamente a Stripe y no se almacenan en nuestra API.</p>
+    {checkout && <div className="product-row"><span>Total</span><strong>{formattedAmount}</strong></div>}
+    <form className="card-form" onSubmit={submit}><label htmlFor="card-element">Tarjeta</label><div className="card-field"><CardElement id="card-element" options={{ hidePostalCode: false }} /></div>
+      <button type="submit" disabled={status === 'loading' || status === 'processing' || status === 'success' || !stripe || !checkout?.clientSecret}>{status === 'processing' ? 'Procesando…' : status === 'success' ? 'Pago completado' : 'Pagar ahora'}</button>
+    </form><div className={`feedback ${status}`} role="status">{message}</div><footer><span>🔒 Pago seguro</span><span>Solo tarjeta</span><span>Stripe</span></footer>
+  </section></main>;
 }
