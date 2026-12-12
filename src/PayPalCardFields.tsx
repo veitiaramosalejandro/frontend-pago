@@ -79,9 +79,14 @@ function loadPayPalSdk(
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : "PayPal no pudo iniciar el pago con tarjeta.";
+  const message = error instanceof Error ? error.message : "";
+  if (
+    message.includes("ERR_DEV_RECEIVED_CLIENT_ERROR_RESPONSE") ||
+    message.includes("401")
+  ) {
+    return "PayPal rechazó la sesión de pago. Verifica el entorno y las credenciales de PayPal.";
+  }
+  return message || "PayPal no pudo iniciar el pago con tarjeta.";
 }
 
 type Props = {
