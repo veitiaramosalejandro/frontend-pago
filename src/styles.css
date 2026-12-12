@@ -16,5 +16,6 @@ h1 { max-width: 380px; margin: 0; font: 700 clamp(34px, 8vw, 52px)/.98 'Space Gr
 .divider { display: flex; align-items: center; gap: 12px; margin: 19px 0; color: #9aa59d; font-size: 12px; }.divider::before,.divider::after { content: ''; height: 1px; flex: 1; background: #dfe7df; }
 .fallback-button { width: 100%; padding: 14px; border: 1px solid #cbd8cc; border-radius: 10px; color: #244b35; background: transparent; font: 600 14px 'DM Sans', sans-serif; cursor: pointer; }.fallback-button:hover { background: #f2f7f2; }
 .feedback { min-height: 38px; margin-top: 18px; color: #7a887f; font-size: 12px; line-height: 1.45; }.feedback.success { color: #287044; }.feedback.error { color: #a23d3d; }
+.paypal-panel { margin-top: 26px; }.payment-method-label { margin: 0 0 12px; color: #53645a; font-size: 13px; font-weight: 600; }.paypal-button-container { min-height: 46px; }
 footer { display: flex; justify-content: space-between; gap: 8px; padding-top: 18px; border-top: 1px solid #e4ebe4; color: #91a097; font-size: 11px; }
 @media (max-width: 520px) { .checkout-card { padding: 30px 22px; border-radius: 22px; } footer { flex-wrap: wrap; } }

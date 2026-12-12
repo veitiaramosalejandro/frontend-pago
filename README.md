@@ -1,6 +1,7 @@
-# Frontend de pago con Stripe
+# Frontend de pago con Stripe y PayPal
 
-Frontend React + Vite que muestra `PaymentRequestButtonElement` para Apple Pay y
+Frontend React + Vite que muestra Stripe para tarjetas y PayPal para pagos con
+la cuenta PayPal del comprador. También muestra `PaymentRequestButtonElement` para Apple Pay y
 Google Pay cuando el navegador y la configuración de Stripe los soportan.
 
 ## Puesta en marcha
@@ -18,7 +19,14 @@ de Vite; nunca se publica en el bundle. Las llamadas del navegador son:
 
 ```text
 POST /api/payments -> POST /payments
+GET /api/paypal/checkout/:token -> GET /paypal/checkout/:token
+POST /api/paypal/checkout/:token/capture -> POST /paypal/checkout/:token/capture
 ```
+
+Para PayPal, la API devuelve una `paymentUrl` propia del frontend con
+`provider=paypal`. La pantalla carga el PayPal Web SDK v6, crea la sesión con
+el `clientId` público recibido por el checkout y captura mediante el endpoint
+del backend. El secreto de PayPal nunca llega al navegador.
 
 En producción, sustituye el proxy de desarrollo por un BFF o reverse proxy
 del mismo origen que mantenga `x-api-key` exclusivamente en el servidor. No
@@ -31,7 +39,7 @@ uses `VITE_API_KEY`: cualquier variable `VITE_*` termina expuesta al navegador.
 - El botón no aparece si `canMakePayment()` no detecta una wallet disponible.
 - La interfaz deja preparado el fallback, pero no incluye todavía un
   `PaymentElement` para tarjetas y otros métodos.
-- El estado final de negocio debe confirmarse en el webhook de Stripe; el
+- El estado final de negocio debe confirmarse en los webhooks del proveedor; el
   resultado del navegador no debe ser la única fuente de verdad.
 
 ## Validación
