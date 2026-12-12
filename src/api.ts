@@ -12,12 +12,13 @@ export type PayPalCheckoutResponse = {
   amount: number;
   currency: string;
   status: string;
-  clientId: string;
   environment: "sandbox" | "live";
   captureId: string | null;
   captureStatus: string | null;
   successUrl: string | null;
 };
+
+export type PayPalClientTokenResponse = { clientToken: string };
 
 export async function loadCheckout(token: string): Promise<CheckoutResponse> {
   const response = await fetch(`/api/checkout/${encodeURIComponent(token)}`);
@@ -61,6 +62,23 @@ export async function loadPayPalCheckout(
     );
   }
   return (await response.json()) as PayPalCheckoutResponse;
+}
+
+export async function loadPayPalClientToken(
+  token: string,
+): Promise<PayPalClientTokenResponse> {
+  const response = await fetch(
+    `/api/paypal/checkout/${encodeURIComponent(token)}/client-token`,
+  );
+  if (!response.ok) {
+    if (response.status >= 500) {
+      throw new Error(
+        "No se pudo inicializar PayPal. Inténtalo de nuevo más tarde.",
+      );
+    }
+    throw new Error(`No se pudo inicializar PayPal (HTTP ${response.status}).`);
+  }
+  return (await response.json()) as PayPalClientTokenResponse;
 }
 
 export async function capturePayPalCheckout(

@@ -20,13 +20,14 @@ de Vite; nunca se publica en el bundle. Las llamadas del navegador son:
 ```text
 POST /api/payments -> POST /payments
 GET /api/paypal/checkout/:token -> GET /paypal/checkout/:token
+GET /api/paypal/checkout/:token/client-token -> GET /paypal/checkout/:token/client-token
 POST /api/paypal/checkout/:token/capture -> POST /paypal/checkout/:token/capture
 ```
 
 Para PayPal, la API devuelve una `paymentUrl` propia del frontend con
-`provider=paypal`. La pantalla carga el PayPal Web SDK v6, crea la sesión con
-el `clientId` público recibido por el checkout y captura mediante el endpoint
-del backend. El secreto de PayPal nunca llega al navegador.
+`provider=paypal`. La pantalla carga el PayPal Web SDK v6, obtiene un
+`clientToken` temporal, muestra Card Fields alojados de PayPal y captura mediante
+el endpoint del backend. El secreto de PayPal nunca llega al navegador.
 
 En producción, sustituye el proxy de desarrollo por un BFF o reverse proxy
 del mismo origen que mantenga `x-api-key` exclusivamente en el servidor. No

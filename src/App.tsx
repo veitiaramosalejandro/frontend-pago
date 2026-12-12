@@ -6,7 +6,7 @@ import {
   reloadCheckout,
   type PayPalCheckoutResponse,
 } from "./api";
-import { PayPalButton } from "./PayPalButton";
+import { PayPalCardFields } from "./PayPalCardFields";
 
 type StripeCheckout = Awaited<ReturnType<typeof loadCheckout>>;
 type Checkout = StripeCheckout | PayPalCheckoutResponse;
@@ -14,7 +14,7 @@ type Checkout = StripeCheckout | PayPalCheckoutResponse;
 function isPayPalCheckout(
   checkout: Checkout,
 ): checkout is PayPalCheckoutResponse {
-  return "clientId" in checkout;
+  return "captureStatus" in checkout;
 }
 
 function formatAmount(amount: number, currency: string): string {
@@ -89,7 +89,7 @@ export default function App() {
           completed
             ? "Este pago ya fue completado."
             : provider === "paypal"
-              ? "Selecciona PayPal para continuar."
+              ? "Introduce los datos de tu tarjeta."
               : "Introduce los datos de tu tarjeta.",
         );
       })
@@ -177,7 +177,7 @@ export default function App() {
           status !== "success" && (
             <div className="paypal-panel">
               <p className="payment-method-label">Paga con PayPal</p>
-              <PayPalButton
+              <PayPalCardFields
                 checkout={checkout}
                 token={token!}
                 onProcessing={() => {
